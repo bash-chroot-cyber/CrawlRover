@@ -1,0 +1,50 @@
+# crawlrover
+
+A remotely operated rover for preliminary inspection of residential crawl spaces. An operator
+drives it from a laptop over live video while a lightweight vision model flags possible problems,
+starting with water stains, for a person to review. It does not replace a professional inspector.
+
+**Status:** early skeleton. Driving works end to end against a simulated chassis. Video, arm
+control, storage, model inference and real motor drivers are not built yet.
+
+## Try it
+
+Requires [uv](https://docs.astral.sh/uv/). Run each service in its own terminal:
+
+```sh
+uv run crawlrover-rover   # rover daemon, port 8001
+uv run crawlrover-hub     # operator hub, port 8000
+```
+
+Then open <http://127.0.0.1:8000>.
+
+Both services listen only on the local machine by default. To run the daemon on a rover, start it
+with `--host 0.0.0.0` and point the hub at it with `--rover-url http://<rover>:8001`. There is no
+authentication yet, so use a trusted network only.
+
+## Layout
+
+| Path | Runs on | Purpose |
+|---|---|---|
+| `src/crawlrover/rover` | Raspberry Pi 5 or Jetson | Motion control; later video and arm |
+| `src/crawlrover/hub` | Laptop | Web interface; later storage and inference |
+| `src/crawlrover/pipelines` | Laptop | Evaluation metrics; later fine-tuning and analysis |
+| `src/crawlrover/protocol.py` | Both | Messages and speed limits |
+
+See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and
+[AI contributions](docs/ai-contributions.md).
+
+## Development
+
+```sh
+uv run pytest
+uv run ruff check
+uv run ruff format
+```
+
+## Safety and privacy
+
+- The rover stops by itself if drive commands stop arriving for 0.5 s. This does not replace the
+  physical power switch.
+- Never commit footage of real homes, datasets or model weights. Keep them in `data/` and
+  `models/`, which git ignores.

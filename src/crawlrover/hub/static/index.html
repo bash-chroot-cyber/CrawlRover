@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crawlrover</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1rem system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+  #video { aspect-ratio: 16/9; display: grid; place-items: center; border: 1px dashed; }
+  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1rem 0; }
+  button { font: inherit; padding: 1rem; touch-action: none; user-select: none; }
+</style>
+<h1>crawlrover</h1>
+<div id="video">No video yet</div>
+<div id="pad">
+  <span></span><button data-speed="0.3" data-turn="0">Forward</button><span></span>
+  <button data-speed="0" data-turn="1">Left</button>
+  <button id="stop">Stop</button>
+  <button data-speed="0" data-turn="-1">Right</button>
+  <span></span><button data-speed="-0.3" data-turn="0">Reverse</button><span></span>
+</div>
+<p>Hold a button to drive. The rover stops when you let go.</p>
+<p id="status" role="status">Connecting…</p>
+<script>
+  const REPEAT_MS = 150; // Must stay well under the rover's 500 ms link timeout.
+  const status = document.getElementById("status");
+  let timer = null;
+
+  async function call(path, body) {
+    try {
+      const response = await fetch(path, body === undefined ? {} : {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error();
+      const s = await response.json();
+      status.textContent = `Speed ${s.speed_mps} m/s, turn ${s.turn_radps} rad/s`;
+    } catch {
+      status.textContent = "Rover not reachable";
+    }
+  }
+
+  function release() {
+    if (timer === null) return;
+    clearInterval(timer);
+    timer = null;
+    call("/api/stop", {});
+  }
+
+  for (const button of document.querySelectorAll("button[data-speed]")) {
+    const command = {
+      speed_mps: Number(button.dataset.speed),
+      turn_radps: Number(button.dataset.turn),
+    };
+    button.addEventListener("pointerdown", () => {
+      clearInterval(timer);
+      call("/api/drive", command);
+      timer = setInterval(() => call("/api/drive", command), REPEAT_MS);
+    });
+  }
+  for (const event of ["pointerup", "pointercancel", "blur"]) addEventListener(event, release);
+  document.getElementById("stop").addEventListener("click", () => call("/api/stop", {}));
+  setInterval(() => { if (timer === null) call("/api/status"); }, 1000);
+</script>
+</html>
