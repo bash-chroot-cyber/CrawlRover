@@ -48,3 +48,7 @@ uv run ruff format
   physical power switch.
 - Never commit footage of real homes, datasets or model weights. Keep them in `data/` and
   `models/`, which git ignores.
+
+## License
+
+[MIT](LICENSE)
