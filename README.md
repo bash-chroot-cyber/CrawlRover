@@ -7,8 +7,10 @@ starting with water stains, for a person to review. It does not replace a profes
 **Status:** early skeleton. Driving and arm control work end to end against a simulated rover.
 Video, storage, model inference and real motor and servo drivers are not built yet.
 
-## Try it
-
+## Try it Git Clone
+```
+git clone https://github.com/bash-chroot-cyber/CrawlRover.git
+```
 Requires [uv](https://docs.astral.sh/uv/). Run each service in its own terminal:
 
 ```sh
