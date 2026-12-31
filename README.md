@@ -31,7 +31,8 @@ authentication yet, so use a trusted network only.
 | `src/crawlrover/pipelines` | Laptop | Evaluation metrics; later fine-tuning and analysis |
 | `src/crawlrover/protocol.py` | Both | Messages and speed limits |
 
-See [architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and
+See [architecture](docs/architecture.md), [arm design](https://weiboz0.github.io/crawlrover/arm-design.html),
+[arm build guide](docs/arm-build-guide.md), [roadmap](docs/roadmap.md) and
 [AI contributions](docs/ai-contributions.md).
 
 ## Development
