@@ -13,6 +13,13 @@ browser ──HTTP──> hub (laptop) ──HTTP──> rover daemon (Pi 5 / Je
 Live video is planned over WebRTC. Candidate models include MobileNetV3 and small
 vision-language models such as SmolVLM.
 
+## Arm control
+
+`rover/arm.py` moves every joint at 15° per second toward a target. Before each small step it checks
+the arm against the rover, the ground and its own base. If commands stop for 0.5 s, the arm holds its
+position, because cutting servo power could drop it. The servos report nothing back, so all angles
+are commanded rather than measured, and the arm must be folded by hand before start-up.
+
 ## Communication-loss stop
 
 The web interface repeats its drive command every 150 ms while a button is held. The daemon stops

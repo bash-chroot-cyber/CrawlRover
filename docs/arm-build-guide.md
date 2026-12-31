@@ -239,18 +239,18 @@ Keep the arm on the bench for this stage. Remove the battery before each mechani
 
 ## Stage 6: Write the control software
 
-The arm software is not written yet. It joins the existing crawlrover project, which already drives a simulated rover and stops the wheels after 0.5 s without a command.
+The simulated arm is written: limits, poses, the hold rule, the web controls and the driving limit all work without hardware. The Maestro driver and current sensor still need the real parts.
 
 ### Build it in this order
 
-- [ ] **6.1** Add an `Arm` interface and a simulated arm, following the pattern of the existing `Drive`.
-- [ ] **6.2** Add the joint limits from stage 3. Refuse any command outside them.
-- [ ] **6.3** Add the poses below, and test them in simulation.
-- [ ] **6.4** Add the hold rule: with no arm command for 0.5 s, stop moving but **keep sending the last position**.
+- [x] **6.1** Add an `Arm` interface and a simulated arm, following the pattern of the existing `Drive`.
+- [x] **6.2** Add the joint limits from stage 3. Refuse any command outside them.
+- [x] **6.3** Add the poses below, and test them in simulation.
+- [x] **6.4** Add the hold rule: with no arm command for 0.5 s, stop moving but **keep sending the last position**.
 - [ ] **6.5** Add the Maestro driver. On a Raspberry Pi its command port is usually `/dev/ttyACM0`.
 - [ ] **6.6** Read the current sensor. If servo current stays high for 0.5 s, hold and warn the operator. Set the limit from the stage 4 readings.
-- [ ] **6.7** Add hold-to-move buttons, pose buttons and a Hold button to the web page.
-- [ ] **6.8** Limit driving to 0.3 m/s unless the arm is folded.
+- [x] **6.7** Add hold-to-move buttons, pose buttons and a Hold button to the web page.
+- [x] **6.8** Limit driving to 0.3 m/s unless the arm is folded.
 - [ ] **6.9** Make shutdown fold the arm first, then stop.
 
 ### Pose settings
@@ -308,7 +308,7 @@ The middle of the deck is a hinged door, so the arm sits on a removable bridge a
 
 - [ ] **7.9** Measure the folded height from the ground.
 - [ ] **7.10** Turn the folded arm slowly through its full range. It must clear the side tabs and computer.
-- [ ] **7.11** Keep the arm above 220 mm whenever it swings sideways. Add this rule to the software.
+- [ ] **7.11** Keep the arm above 225 mm whenever it swings sideways. Add this rule to the software.
 - [ ] **7.12** Hold the arm straight out to each side and check that no track lifts.
 - [ ] **7.13** Move from folded to forward and back 20 times. Measure where the camera ends up each time.
 

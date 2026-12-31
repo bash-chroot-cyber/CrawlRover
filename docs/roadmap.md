@@ -2,6 +2,7 @@
 
 ## Milestone 0: end-to-end system on a small rover
 - [x] Project skeleton with a simulated chassis
+- [x] Simulated arm with web controls and safety rules
 - [ ] Waveshare chassis driver
 - [ ] Live video over WebRTC
 - [ ] Footage storage and key-frame extraction
@@ -9,7 +10,9 @@
 
 ## Milestone 1: full-size rover
 - [ ] Overlander-T chassis driver
-- [ ] 6-DOF arm control with an inspection camera
+- [ ] Arm built and load tested ([build guide](arm-build-guide.md)), with the Maestro servo driver
+- [ ] Sixth arm axis (forearm roll)
+- [ ] Priority extras: tilt warning, battery warning, humidity sensor ([list](extras.md))
 - [ ] Separate navigation cameras and LED lighting
 - [ ] Tests of speed, stability under load, battery life, control range and lighting
 

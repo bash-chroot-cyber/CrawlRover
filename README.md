@@ -4,8 +4,8 @@ A remotely operated rover for preliminary inspection of residential crawl spaces
 drives it from a laptop over live video while a lightweight vision model flags possible problems,
 starting with water stains, for a person to review. It does not replace a professional inspector.
 
-**Status:** early skeleton. Driving works end to end against a simulated chassis. Video, arm
-control, storage, model inference and real motor drivers are not built yet.
+**Status:** early skeleton. Driving and arm control work end to end against a simulated rover.
+Video, storage, model inference and real motor and servo drivers are not built yet.
 
 ## Try it
 
@@ -26,13 +26,13 @@ authentication yet, so use a trusted network only.
 
 | Path | Runs on | Purpose |
 |---|---|---|
-| `src/crawlrover/rover` | Raspberry Pi 5 or Jetson | Motion control; later video and arm |
+| `src/crawlrover/rover` | Raspberry Pi 5 or Jetson | Motion and arm control; later video |
 | `src/crawlrover/hub` | Laptop | Web interface; later storage and inference |
 | `src/crawlrover/pipelines` | Laptop | Evaluation metrics; later fine-tuning and analysis |
 | `src/crawlrover/protocol.py` | Both | Messages and speed limits |
 
 See [architecture](docs/architecture.md), [arm design](https://weiboz0.github.io/crawlrover/arm-design.html),
-[arm build guide](docs/arm-build-guide.md), [roadmap](docs/roadmap.md) and
+[arm build guide](docs/arm-build-guide.md), [useful extras](docs/extras.md), [roadmap](docs/roadmap.md) and
 [AI contributions](docs/ai-contributions.md).
 
 ## Development
@@ -47,6 +47,8 @@ uv run ruff format
 
 - The rover stops by itself if drive commands stop arriving for 0.5 s. This does not replace the
   physical power switch.
+- The arm holds its position if commands stop for 0.5 s. It refuses moves that would hit the rover or
+  ground, but it cannot see pipes, joists or other obstacles.
 - Never commit footage of real homes, datasets or model weights. Keep them in `data/` and
   `models/`, which git ignores.
 

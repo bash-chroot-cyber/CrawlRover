@@ -5,26 +5,53 @@
 <title>crawlrover</title>
 <style>
   :root { color-scheme: light dark; }
-  body { font: 1rem system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+  body { font: 1rem system-ui, sans-serif; max-width: 64rem; margin: 1rem auto; padding: 0 1rem; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2rem; }
   #video { aspect-ratio: 16/9; display: grid; place-items: center; border: 1px dashed; }
-  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1rem 0; }
-  button { font: inherit; padding: 1rem; touch-action: none; user-select: none; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 1rem 0; }
+  .joints { display: grid; grid-template-columns: 1fr auto auto 3.5rem; gap: .5rem; align-items: center; }
+  .joints output { text-align: right; }
+  button { font: inherit; padding: .8rem; touch-action: none; user-select: none; }
+  svg { width: 100%; border: 1px solid; }
 </style>
 <h1>crawlrover</h1>
-<div id="video">No video yet</div>
-<div id="pad">
-  <span></span><button data-speed="0.3" data-turn="0">Forward</button><span></span>
-  <button data-speed="0" data-turn="1">Left</button>
-  <button id="stop">Stop</button>
-  <button data-speed="0" data-turn="-1">Right</button>
-  <span></span><button data-speed="-0.3" data-turn="0">Reverse</button><span></span>
-</div>
-<p>Hold a button to drive. The rover stops when you let go.</p>
-<p id="status" role="status">Connecting…</p>
+<p>Hold a button to move. Letting go stops the wheels, and the arm holds its position.</p>
+<p id="message" role="status">Connecting…</p>
+<main>
+  <section>
+    <h2>Drive</h2>
+    <div id="video">No video yet</div>
+    <div class="pad">
+      <span></span><button data-drive="0.3 0">Forward</button><span></span>
+      <button data-drive="0 1">Left</button>
+      <button id="stop">Stop all</button>
+      <button data-drive="0 -1">Right</button>
+      <span></span><button data-drive="-0.3 0">Reverse</button><span></span>
+    </div>
+    <p id="motion"></p>
+  </section>
+  <section>
+    <h2>Arm (simulated)</h2>
+    <svg id="view" viewBox="-300 -480 750 490" role="img" aria-label="Side view of the arm"></svg>
+    <div class="pad" id="poses"></div>
+    <div class="joints" id="joints"></div>
+  </section>
+</main>
 <script>
-  const REPEAT_MS = 150; // Must stay well under the rover's 500 ms link timeout.
-  const status = document.getElementById("status");
+  const REPEAT_MS = 150; // Must stay well under the rover's 500 ms timeouts.
+  const $ = (id) => document.getElementById(id);
+  const POSES = { folded: "Fold", forward: "Forward", look_up: "Look up", look_down: "Look down" };
+  const JOINTS = {
+    base: ["Base", "Right", "Left"], shoulder: ["Shoulder", "Down", "Up"],
+    elbow: ["Elbow", "Down", "Up"], wrist: ["Wrist", "Down", "Up"], pan: ["Camera", "Right", "Left"],
+  };
   let timer = null;
+
+  $("poses").innerHTML = Object.entries(POSES)
+    .map(([name, label]) => `<button data-pose="${name}">${label}</button>`).join("");
+  $("joints").innerHTML = Object.entries(JOINTS).map(([name, [label, minus, plus]]) =>
+    `<span>${label}</span><button data-jog="${name} -1">${minus}</button>` +
+    `<button data-jog="${name} 1">${plus}</button><output id="${name}"></output>`).join("");
 
   async function call(path, body) {
     try {
@@ -33,34 +60,69 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!response.ok) throw new Error();
-      const s = await response.json();
-      status.textContent = `Speed ${s.speed_mps} m/s, turn ${s.turn_radps} rad/s`;
+      const result = await response.json();
+      if (!response.ok) {
+        $("message").textContent = response.status === 409 ? result.detail : "Rover not reachable";
+        return;
+      }
+      if (result.angles) showArm(result);
+      else $("motion").textContent = `Speed ${result.speed_mps} m/s, turn ${result.turn_radps} rad/s`;
+      if (path !== "/api/status" && !result.blocked) $("message").textContent = "Connected";
     } catch {
-      status.textContent = "Rover not reachable";
+      $("message").textContent = "Rover not reachable";
     }
   }
 
-  function release() {
-    if (timer === null) return;
+  function showArm(arm) {
+    for (const name in JOINTS) $(name).textContent = `${Math.round(arm.angles[name])}°`;
+    if (arm.blocked) $("message").textContent = "Arm stopped: that move would hit the rover or ground";
+    let x = 0, y = 285, angle = 0;
+    const points = [[x, y]];
+    for (const [length, turn] of [[192, "shoulder"], [144, "elbow"], [60, "wrist"]]) {
+      angle += arm.angles[turn] * Math.PI / 180;
+      points.push([x += length * Math.cos(angle), y += length * Math.sin(angle)]);
+    }
+    const line = points.map(([px, py]) => `${px},${-py}`).join(" ");
+    $("view").innerHTML =
+      `<g fill="none" stroke="currentColor" stroke-width="3">
+        <line x1="-300" x2="450" y1="0" y2="0"/><rect x="-241" y="-147" width="482" height="147" rx="73"/>
+        <rect x="-232" y="-222" width="112" height="75"/><rect x="-45" y="-244" width="90" height="97"/>
+        <polyline points="${line}" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/></g>
+      <circle cx="${points[3][0]}" cy="${-points[3][1]}" r="22" fill="#2563eb"/>`;
+  }
+
+  function stopAll() {
     clearInterval(timer);
     timer = null;
     call("/api/stop", {});
+    call("/api/arm/hold", {});
   }
 
-  for (const button of document.querySelectorAll("button[data-speed]")) {
-    const command = {
-      speed_mps: Number(button.dataset.speed),
-      turn_radps: Number(button.dataset.turn),
-    };
+  function holdToMove(button, path, body) {
     button.addEventListener("pointerdown", () => {
       clearInterval(timer);
-      call("/api/drive", command);
-      timer = setInterval(() => call("/api/drive", command), REPEAT_MS);
+      call(path, body);
+      timer = setInterval(() => call(path, body), REPEAT_MS);
     });
   }
-  for (const event of ["pointerup", "pointercancel", "blur"]) addEventListener(event, release);
-  document.getElementById("stop").addEventListener("click", () => call("/api/stop", {}));
-  setInterval(() => { if (timer === null) call("/api/status"); }, 1000);
+  for (const button of document.querySelectorAll("button[data-drive]")) {
+    const [speed_mps, turn_radps] = button.dataset.drive.split(" ").map(Number);
+    holdToMove(button, "/api/drive", { speed_mps, turn_radps });
+  }
+  for (const button of document.querySelectorAll("button[data-pose]")) {
+    holdToMove(button, "/api/arm/pose", { name: button.dataset.pose });
+  }
+  for (const button of document.querySelectorAll("button[data-jog]")) {
+    const [joint, direction] = button.dataset.jog.split(" ");
+    holdToMove(button, "/api/arm/jog", { joint, direction: Number(direction) });
+  }
+  for (const event of ["pointerup", "pointercancel", "blur"]) {
+    addEventListener(event, () => { if (timer !== null) stopAll(); });
+  }
+  $("stop").addEventListener("click", stopAll);
+
+  const poll = () => { if (timer === null) { call("/api/status"); call("/api/arm/status"); } };
+  poll();
+  setInterval(poll, 1000);
 </script>
 </html>

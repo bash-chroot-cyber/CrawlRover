@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from crawlrover.protocol import DriveCommand
+from crawlrover.rover.arm import SimulatedArm
 from crawlrover.rover.controller import MotionController
 from crawlrover.rover.drive import SimulatedDrive
 from crawlrover.rover.service import create_app
@@ -29,7 +30,7 @@ def test_stops_only_after_link_goes_quiet():
 
 def test_running_service_stops_itself_when_commands_cease():
     drive = SimulatedDrive()
-    with TestClient(create_app(drive)) as client:
+    with TestClient(create_app(drive, SimulatedArm())) as client:
         assert client.post("/drive", json=FORWARD).json()["speed_mps"] == 0.3
         deadline = time.monotonic() + 3
         while drive.motion.speed_mps and time.monotonic() < deadline:
@@ -39,7 +40,7 @@ def test_running_service_stops_itself_when_commands_cease():
 
 def test_stop_endpoint():
     drive = SimulatedDrive()
-    with TestClient(create_app(drive)) as client:
+    with TestClient(create_app(drive, SimulatedArm())) as client:
         client.post("/drive", json=FORWARD)
         client.post("/stop")
         assert drive.motion.speed_mps == 0
@@ -48,7 +49,7 @@ def test_stop_endpoint():
 @pytest.mark.parametrize("speed", ["3", "-3", "NaN", "Infinity"])
 def test_rejects_unsafe_speed(speed):
     drive = SimulatedDrive()
-    with TestClient(create_app(drive), raise_server_exceptions=False) as client:
+    with TestClient(create_app(drive, SimulatedArm()), raise_server_exceptions=False) as client:
         response = client.post(
             "/drive",
             content=f'{{"speed_mps": {speed}, "turn_radps": 0}}',
